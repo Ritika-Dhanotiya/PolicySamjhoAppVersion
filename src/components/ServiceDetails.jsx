@@ -1,20 +1,21 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Dimensions,
   TouchableOpacity,
-  Linking,
   Image,
   StatusBar,
-  ScrollView
+  ScrollView,
+  Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import YoutubePlayer from 'react-native-youtube-iframe';
 import HeaderBar from "./Header";
 import Footer from "./BottomNavigation";
 import { useNavigation } from "@react-navigation/native";
-import { ArrowRight, Play } from "lucide-react-native";
+import { ArrowRight, Play, X } from "lucide-react-native";
 
 const { width, height } = Dimensions.get("window");
 
@@ -22,13 +23,9 @@ const insuranceData = {
   "Life Insurance": {
     videos: [
       "https://www.youtube.com/watch?v=UAV6ro7z8RI",
-"https://www.youtube.com/watch?v=C48tdsnZF_Y",
-"https://www.youtube.com/watch?v=83FAagPvYG0",
-"https://www.youtube.com/watch?v=4OKFpur0MwU",
-
-// //       "https://www.youtube.com/watch?v=bfSbdW21wNM",
-// //       "https://www.youtube.com/watch?v=bfSbdW21wNM",
-// //       "https://www.youtube.com/watch?v=bfSbdW21wNM",
+      "https://www.youtube.com/watch?v=C48tdsnZF_Y",
+      "https://www.youtube.com/watch?v=83FAagPvYG0",
+      "https://www.youtube.com/watch?v=4OKFpur0MwU",
     ],
     color: "#F5A526",
     description: "Comprehensive medical coverage for you and your family with cashless hospitalization, pre and post hospitalization expenses, and more.",
@@ -183,6 +180,10 @@ export default function ServiceDetails({ route }) {
   const navigation = useNavigation();
   const content = insuranceData[title] || insuranceData["Life Insurance"];
 
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedVideoId, setSelectedVideoId] = useState(null);
+  const [playing, setPlaying] = useState(false);
+
   const displayVideos = content.videos;
   const videoCount = displayVideos.length;
   const shouldFixBottomSection = videoCount > 3;
@@ -192,8 +193,18 @@ export default function ServiceDetails({ route }) {
     return match ? match[1] : null;
   };
 
-  const openVideo = (url) => {
-    Linking.openURL(url).catch(err => console.error('Error opening video:', err));
+  const openVideoModal = (url) => {
+    const videoId = extractVideoId(url);
+    console.log('Opening video with ID:', videoId);
+    setSelectedVideoId(videoId);
+    setModalVisible(true);
+    setPlaying(true);
+  };
+
+  const closeVideoModal = () => {
+    setPlaying(false);
+    setModalVisible(false);
+    setTimeout(() => setSelectedVideoId(null), 300);
   };
 
   const renderVideoItem = (videoUrl, index) => {
@@ -204,7 +215,7 @@ export default function ServiceDetails({ route }) {
       <TouchableOpacity 
         key={`${videoId}-${index}`}
         style={styles.videoItemContainer}
-        onPress={() => openVideo(videoUrl)}
+        onPress={() => openVideoModal(videoUrl)}
         activeOpacity={0.7}
       >
         <View style={styles.thumbnailContainer}>
@@ -306,6 +317,45 @@ export default function ServiceDetails({ route }) {
         )}
       </View>
 
+      {/* Video Player Modal */}
+      {/* Video Player Modal */}
+<Modal
+  animationType="fade"
+  transparent={true}
+  visible={modalVisible}
+  onRequestClose={closeVideoModal}
+>
+  <View style={styles.modalOverlay}>
+    {selectedVideoId && (
+      <View style={styles.videoWrapper}>
+        <TouchableOpacity 
+          onPress={closeVideoModal}
+          style={styles.closeButtonTop}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <X size={28} color="#FFFFFF" strokeWidth={2.5} />
+        </TouchableOpacity>
+
+        <YoutubePlayer
+          height={(width - 40) * 9 / 16}
+          width={width - 40}
+          play={playing}
+          videoId={selectedVideoId}
+          onChangeState={(state) => {
+            console.log('Video state:', state);
+          }}
+          onError={(error) => {
+            console.log('YouTube Error:', error);
+          }}
+          webViewProps={{
+            androidLayerType: 'hardware',
+          }}
+        />
+      </View>
+    )}
+  </View>
+</Modal>
+
       <View style={styles.footerWrapper}>
         <Footer />
       </View>
@@ -338,7 +388,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 15,
     paddingBottom: 12,
-    // backgroundColor: '#F8FAFC',
   },
   sectionTitle: {
     fontSize: 18,
@@ -367,7 +416,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   videoItemContainer: {
-    marginTop:5,
+    marginTop: 5,
     flexDirection: 'row',
     marginBottom: 12,
     backgroundColor: '#FFFFFF',
@@ -385,7 +434,7 @@ const styles = StyleSheet.create({
     height: THUMBNAIL_HEIGHT,
     position: 'relative',
     backgroundColor: '#000',
-    borderRadius:12,
+    borderRadius: 12,
     overflow: 'hidden',
   },
   videoThumbnail: {
@@ -438,20 +487,17 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   fixedBottomSection: {
-    
     paddingHorizontal: 16,
     paddingTop: 0,
     paddingBottom: 12,
     backgroundColor: '#F8FAFC',
-    // elevation: 10,
   },
   infoCard: {
-    // marginTop:-20,
     marginBottom: 12,
-    backgroundColor: '#Ffffff',
+    backgroundColor: '#FFFFFF',
     padding: 14,
     borderRadius: 12,
-    elevation:2,
+    elevation: 2,
     borderLeftWidth: 3,
     borderLeftColor: '#F5A526',
   },
@@ -504,4 +550,34 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 8,
   },
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  videoWrapper: {
+    position: 'relative',
+    width: width - 40,
+    height: (width - 40) * 9 / 16,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  closeButtonTop: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 100,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    borderRadius: 20,
+    padding: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  
+ 
 });

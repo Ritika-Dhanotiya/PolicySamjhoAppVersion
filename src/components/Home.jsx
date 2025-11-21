@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Text,
   View,
@@ -7,18 +7,14 @@ import {
   StyleSheet,
   Dimensions,
   TouchableOpacity,
-  Pressable,
   ScrollView,
   Modal,
   TextInput,
   Alert,
   ActivityIndicator,
   Platform,
-  Animated,
-  Easing,
 } from 'react-native';
 import { useUser } from '../context/UserContext';
-import { CommonActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, Bell, X, Check } from 'lucide-react-native';
 import BottomNavigation from '../components/BottomNavigation';
@@ -31,7 +27,6 @@ import { API_DASHBOARD } from '../config/api';
 import VideoCarousel from '../components/VideoCarousel';
 
 const { height, width } = Dimensions.get('window');
- 
 
 const Home = ({ navigation }) => {
   const { user, logout, isLoggedIn, userId, userEmail, userMobile, userToken } = useUser();
@@ -39,7 +34,6 @@ const Home = ({ navigation }) => {
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [currentKnowledgeIndex, setCurrentKnowledgeIndex] = useState(0);
-  
   
   // User name derivation
   const userName = isLoggedIn 
@@ -85,8 +79,33 @@ const Home = ({ navigation }) => {
   const [dateError, setDateError] = useState('');
   const [timeError, setTimeError] = useState('');
 
+  // Get upcoming webinar - wrapped in useCallback
+  const getUpcomingWebinar = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API_DASHBOARD}GetActiveWebinar`);
+      if (response.status === 200) {
+        const upcomingWebinar = response.data;
+        if (upcomingWebinar) {
+          setWebinarDetails(upcomingWebinar);
+          setIsWebinarNull(false);
+          setLeadDate(upcomingWebinar.webinarDate || '');
+          setLeadTime(upcomingWebinar.webinarTime || '');
+        } else {
+          setIsWebinarNull(true);
+          setWebinarDetails(null);
+        }
+      } else {
+        setIsWebinarNull(true);
+        setWebinarDetails(null);
+      }
+    } catch (error) {
+      setIsWebinarNull(true);
+      setWebinarDetails(null);
+    }
+  }, []);
+
   // Open lead modal
-  const openLeadModal = (type) => {
+  const openLeadModal = useCallback((type) => {
     setInquiryType(type);
     
     if (isLoggedIn) {
@@ -119,45 +138,20 @@ const Home = ({ navigation }) => {
     }
     
     setShowLeadModal(true);
-  };
+  }, [isLoggedIn, userName, userEmailValue, userMobileValue, getUpcomingWebinar]);
 
   // Close lead modal
-  const closeLeadModal = () => {
+  const closeLeadModal = useCallback(() => {
     setShowLeadModal(false);
     setShowOtpModal(false);
     setOtp('');
     setErrorMessage('');
     setSuccessMessage('');
     setIsSubmitting(false);
-  };
-
-  // Get upcoming webinar
-  const getUpcomingWebinar = async () => {
-    try {
-      const response = await axios.get(`${API_DASHBOARD}GetActiveWebinar`);
-      if (response.status === 200) {
-        const upcomingWebinar = response.data;
-        if (upcomingWebinar) {
-          setWebinarDetails(upcomingWebinar);
-          setIsWebinarNull(false);
-          setLeadDate(upcomingWebinar.webinarDate || '');
-          setLeadTime(upcomingWebinar.webinarTime || '');
-        } else {
-          setIsWebinarNull(true);
-          setWebinarDetails(null);
-        }
-      } else {
-        setIsWebinarNull(true);
-        setWebinarDetails(null);
-      }
-    } catch (error) {
-      setIsWebinarNull(true);
-      setWebinarDetails(null);
-    }
-  };
+  }, []);
 
   // Handle file pick
-  const handlePickFile = async () => {
+  const handlePickFile = useCallback(async () => {
     try {
       const [file] = await pick({ 
         type: [types.pdf, types.images],
@@ -175,10 +169,10 @@ const Home = ({ navigation }) => {
         console.warn('Lead file pick error', err);
       }
     }
-  };
+  }, []);
 
   // Date picker handler
-  const onChangeDate = (event, selectedDate) => {
+  const onChangeDate = useCallback((event, selectedDate) => {
     setShowDatePicker(false);
     if (selectedDate) {
       const d = selectedDate;
@@ -188,10 +182,10 @@ const Home = ({ navigation }) => {
       setLeadDate(`${yyyy}-${mm}-${dd}`);
       setDateError('');
     }
-  };
+  }, []);
 
   // Time picker handler
-  const onChangeTime = (event, selectedTime) => {
+  const onChangeTime = useCallback((event, selectedTime) => {
     setShowTimePicker(false);
     if (selectedTime) {
       const t = selectedTime;
@@ -200,10 +194,10 @@ const Home = ({ navigation }) => {
       setLeadTime(`${hh}:${mm}`);
       setTimeError('');
     }
-  };
+  }, []);
 
   // Validation functions
-  const validateName = (name) => {
+  const validateName = useCallback((name) => {
     if (!name || name.trim() === '') {
       return 'Full name is required';
     }
@@ -211,9 +205,9 @@ const Home = ({ navigation }) => {
       return 'Please enter valid full name';
     }
     return '';
-  };
+  }, []);
 
-  const validateEmail = (email) => {
+  const validateEmail = useCallback((email) => {
     if (!email || email.trim() === '') {
       return 'Email is required';
     }
@@ -222,9 +216,9 @@ const Home = ({ navigation }) => {
       return 'Please enter a valid email address';
     }
     return '';
-  };
+  }, []);
 
-  const validateMobile = (mobile) => {
+  const validateMobile = useCallback((mobile) => {
     if (!mobile || mobile.trim() === '') {
       return 'Mobile number is required';
     }
@@ -233,9 +227,9 @@ const Home = ({ navigation }) => {
       return 'Please enter a valid 10-digit mobile number';
     }
     return '';
-  };
+  }, []);
 
-  const validateDate = (date) => {
+  const validateDate = useCallback((date) => {
     if (!date) {
       return 'Preference date is required';
     }
@@ -248,9 +242,9 @@ const Home = ({ navigation }) => {
       return 'You cannot select a past date';
     }
     return '';
-  };
+  }, []);
 
-  const validateTime = (time, date) => {
+  const validateTime = useCallback((time, date) => {
     if (!time) {
       return 'Preference time is required';
     }
@@ -275,10 +269,10 @@ const Home = ({ navigation }) => {
       }
     }
     return '';
-  };
+  }, []);
 
   // Handle form submission
-  const handleSubmitLead = async () => {
+  const handleSubmitLead = useCallback(async () => {
     const nameErr = validateName(leadFullName);
     const emailErr = validateEmail(leadEmail);
     const mobileErr = validateMobile(leadMobile);
@@ -395,10 +389,12 @@ const Home = ({ navigation }) => {
       }
       setIsSubmitting(false);
     }
-  };
+  }, [leadFullName, leadEmail, leadMobile, leadDate, leadTime, inquiryType, claimIssue, 
+      validateName, validateEmail, validateMobile, validateDate, validateTime, 
+      isLoggedIn, user, userId, webinarDetails, leadFile, showOtpModal, otp, userToken]);
 
   // Handle OTP verification
-  const handleVerifyOtp = async () => {
+  const handleVerifyOtp = useCallback(async () => {
     if (!otp || otp.trim().length !== 6) {
       setErrorMessage('Please enter a valid 6-digit OTP');
       return;
@@ -407,10 +403,10 @@ const Home = ({ navigation }) => {
     setErrorMessage('');
     setSuccessMessage('');
     await handleSubmitLead();
-  };
+  }, [otp, handleSubmitLead]);
 
   // Handle resend OTP
-  const handleResendOtp = () => {
+  const handleResendOtp = useCallback(() => {
     setOtp('');
     setErrorMessage('');
     setSuccessMessage('');
@@ -418,34 +414,34 @@ const Home = ({ navigation }) => {
     setTimeout(() => {
       handleSubmitLead();
     }, 100);
-  };
+  }, [handleSubmitLead]);
 
   // Handle profile dropdown
-  const handleProfilePress = () => {
+  const handleProfilePress = useCallback(() => {
     setShowProfileDropdown(!showProfileDropdown);
-  };
+  }, [showProfileDropdown]);
 
   // Handle logout
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     setShowProfileDropdown(false);
     logout();
-  };
+  }, [logout]);
 
   // Handle banner scroll
-  const handleBannerScroll = (event) => {
+  const handleBannerScroll = useCallback((event) => {
     const contentOffsetX = event.nativeEvent.contentOffset.x;
     const bannerWidth = width < 400 ? width * 0.85 + 8 : width * 0.87 + 10;
     const index = Math.round(contentOffsetX / bannerWidth);
     setCurrentBannerIndex(index);
-  };
+  }, []);
 
   // Handle knowledge scroll
-  const handleKnowledgeScroll = (event) => {
+  const handleKnowledgeScroll = useCallback((event) => {
     const contentOffsetX = event.nativeEvent.contentOffset.x;
     const knowledgeWidth = width < 400 ? width * 0.82 + 12 : width * 0.86 + 15;
     const index = Math.round(contentOffsetX / knowledgeWidth);
     setCurrentKnowledgeIndex(index);
-  };
+  }, []);
 
   const poster = [
     {
@@ -467,16 +463,6 @@ const Home = ({ navigation }) => {
       inquiryType: 'Webinars Inquiry',
     }
   ];
-
-  // Videos: YouTube playlist items
-  
-  
-  
-  // Marquee right-to-left continuous scroll with pause/resume
- 
-
-  // Keep playback state in sync with modal visibility
- 
 
   const categories = [
     { id: 1, name: 'Term Life\nInsurance', image: require('../assets/c1.png') },
@@ -652,9 +638,6 @@ const Home = ({ navigation }) => {
       </ScrollView>
 
       <BottomNavigation />
-
-      {/* Video Modal */}
-      
 
       {/* Lead Modal */}
       <Modal
@@ -1068,10 +1051,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold', 
     color: 'black' 
   },
-
-  // Videos Strip Styles
- 
-  // Banner Styles
   bannerSection: { 
     marginBottom: height < 700 ? 15 : 20,
     marginTop: height < 700 ? 10 : 15,
@@ -1124,8 +1103,6 @@ const styles = StyleSheet.create({
   },
   activeDot: { backgroundColor: '#F5A526' },
   inactiveDot: { backgroundColor: '#ddd' },
-
-  // Categories Styles
   categoriesSection: { 
     paddingHorizontal: width < 400 ? 15 : 20,
     marginBottom: height < 700 ? 15 : 20
@@ -1172,8 +1149,6 @@ const styles = StyleSheet.create({
     fontSize: width * 0.035,
     fontWeight: '500',
   },
-
-  // Did You Know Styles
   didYouKnowSection: { 
     paddingHorizontal: width < 400 ? 15 : 20,
     marginBottom: height < 700 ? 15 : 20
@@ -1194,7 +1169,6 @@ const styles = StyleSheet.create({
     marginRight: width < 400 ? 12 : 15,
     flexDirection: 'row',
     overflow: 'hidden',
-    
   },
   knowledgeImageContainer: {
     width: width < 400 ? width * 0.22 : width * 0.25,
@@ -1238,8 +1212,6 @@ const styles = StyleSheet.create({
     color: '#555',
     lineHeight: width < 400 ? width * 0.04 : width * 0.045,
   },
-
-  // Profile Dropdown
   dropdownOverlay: {
     position: 'absolute',
     top: 0,
@@ -1292,8 +1264,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
-
-  // Lead Modal
   leadOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -1452,8 +1422,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.5,
   },
-
-  // OTP Modal
   otpOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -1546,11 +1514,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
     textAlign: 'center',
   },
-
-  // Video Modal
-
-
-  // Success Alert
   successAlertOverlay: {
     position: 'absolute',
     top: 0,

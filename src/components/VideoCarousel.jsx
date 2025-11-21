@@ -11,7 +11,7 @@ import {
   Pressable,
 } from 'react-native';
 import { X } from 'lucide-react-native';
-import Video from 'react-native-video';
+import YoutubePlayer from 'react-native-youtube-iframe';
 
 const { width, height } = Dimensions.get('window');
 
@@ -23,15 +23,15 @@ const VideoCarousel = () => {
   const scrollOffset = useRef(0);
 
   const videos = [
-    { id: 1, video: require('../assets/video1.mp4'), thumbnail: require('../assets/thumb1.jpg') },
-    { id: 2, video: require('../assets/video2.mp4'), thumbnail: require('../assets/thumb2.jpg') },
-    { id: 3, video: require('../assets/video3.mp4'), thumbnail: require('../assets/thumb3.jpg') },
-    { id: 4, video: require('../assets/video4.mp4'), thumbnail: require('../assets/thumb4.jpg') },
-    { id: 5, video: require('../assets/video5.mp4'), thumbnail: require('../assets/thumb5.jpg') },
-    { id: 6, video: require('../assets/video6.mp4'), thumbnail: require('../assets/thumb6.jpg') },
-    { id: 7, video: require('../assets/video7.mp4'), thumbnail: require('../assets/thumb7.jpg') },
-    { id: 8, video: require('../assets/video8.mp4'), thumbnail: require('../assets/thumb8.jpg') },
-    { id: 9, video: require('../assets/video9.mp4'), thumbnail: require('../assets/thumb9.jpg') },
+    { id: 1, videoId: '3jMQtteA3dQ', thumbnail: 'https://img.youtube.com/vi/3jMQtteA3dQ/maxresdefault.jpg' },
+    { id: 2, videoId: 'ZNhaiM1e2nA', thumbnail: 'https://img.youtube.com/vi/ZNhaiM1e2nA/maxresdefault.jpg' },
+    { id: 3, videoId: 'bfSbdW21wNM', thumbnail: 'https://img.youtube.com/vi/bfSbdW21wNM/maxresdefault.jpg' },
+    { id: 4, videoId: 'Qvc0DN9Lxyk', thumbnail: 'https://img.youtube.com/vi/Qvc0DN9Lxyk/maxresdefault.jpg' },
+    { id: 5, videoId: 'MPjTzINRnxU', thumbnail: 'https://img.youtube.com/vi/MPjTzINRnxU/maxresdefault.jpg' },
+    { id: 6, videoId: 'cklTMTgYo-o', thumbnail: 'https://img.youtube.com/vi/cklTMTgYo-o/maxresdefault.jpg' },
+    { id: 7, videoId: 'bR5POCwFTS0', thumbnail: 'https://img.youtube.com/vi/bR5POCwFTS0/maxresdefault.jpg' },
+    { id: 8, videoId: 'hc_DyANXsFI', thumbnail: 'https://img.youtube.com/vi/hc_DyANXsFI/maxresdefault.jpg' },
+    { id: 9, videoId: 'hiSGMOe_xck', thumbnail: 'https://img.youtube.com/vi/hiSGMOe_xck/maxresdefault.jpg' },
   ];
 
   // 🌀 Smooth continuous auto-scroll
@@ -66,9 +66,15 @@ const VideoCarousel = () => {
     setIsVideoPaused(true);
   };
 
+  const onStateChange = (state) => {
+    if (state === 'ended') {
+      setIsVideoPaused(true);
+    }
+  };
+
   const renderVideoCard = ({ item, index }) => (
     <Pressable onPress={() => openVideoModal(index)} style={styles.videoCard}>
-      <Image source={item.thumbnail} style={styles.videoThumbnail} />
+      <Image source={{ uri: item.thumbnail }} style={styles.videoThumbnail} />
       <View style={styles.playBadge}>
         <Text style={styles.playBadgeText}>▶</Text>
       </View>
@@ -77,8 +83,6 @@ const VideoCarousel = () => {
 
   return (
     <View style={styles.videosSection}>
-      
-
       <FlatList
         ref={flatListRef}
         data={videos}
@@ -107,13 +111,11 @@ const VideoCarousel = () => {
                 <X size={26} color="#b51111ff" />
               </TouchableOpacity>
 
-              <Video
-                source={videos[activeVideoIndex].video}
-                style={styles.videoPlayer}
-                controls
-                paused={isVideoPaused}
-                resizeMode="contain"
-                onEnd={() => setIsVideoPaused(true)}
+              <YoutubePlayer
+                height={width * (9 / 16)}
+                play={!isVideoPaused}
+                videoId={videos[activeVideoIndex].videoId}
+                onChangeState={onStateChange}
               />
             </View>
           </View>
